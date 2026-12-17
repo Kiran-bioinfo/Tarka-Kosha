@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarkakosha — Math & IoT Exhibition</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <h1>Tarkakosha | ತರ್ಕಕೋಶ</h1>
+      <p>Interactive mathematics &amp; IoT station, Class 1 to 12</p>
+    </div>
+    <div class="status-bar">
+      <span id="arduinoPill">Arduino offline</span>
+      <span id="phonePill" class="muted">Phones: 0/8</span>
+      <a href="/admin" target="_blank" class="nav-link">Admin</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME -->
+    <section id="screen-HOME" class="grid-2">
+      <div>
+        <h2 style="font-size:32px;font-weight:600;margin-bottom:8px;">Math &amp; IoT exhibition station</h2>
+        <p class="muted" style="margin-bottom:24px;">Solve real-world scenarios on the Arduino keypad or join the multiplayer arena by QR code.</p>
+        <div class="card" style="margin-bottom:24px;">
+          <p style="margin-bottom:8px;"><strong>Solo mode:</strong> Class 1–12 visual scenarios synced with the 4×4 keypad and 16×2 LCD.</p>
+          <p style="margin-bottom:8px;"><strong>Phone arena:</strong> Up to 8 players in Coordinate Cannon, Bomb Tug-of-War, and Equation Jenga.</p>
+          <p><strong>Admin panel:</strong> Hardware controls and live question editor at <code>/admin</code>.</p>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <button class="btn primary" onclick="setScreen('CLASS_SELECT')">Start solo session</button>
+          <button class="btn" onclick="setScreen('PHONE_HUB')">Open phone arena</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">Today's leaderboard</h3>
+        <div id="leaderboardBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- CLASS SELECT -->
+    <section id="screen-CLASS_SELECT" class="hidden">
+      <div class="section-hdr">
+        <h2>Select class (1–12)</h2>
+        <button class="btn" onclick="setScreen('HOME')">Home</button>
+      </div>
+      <div id="classGrid" class="grid-classes"></div>
+    </section>
+
+    <!-- GAMEPLAY -->
+    <section id="screen-GAMEPLAY" class="grid-2 hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span id="sceneTitle" style="font-weight:600;font-size:15px;">Scenario: Shop</span>
+          <span id="sceneParams" class="muted" style="font-size:13px;">A = 15 | B = 5</span>
+        </div>
+        <canvas id="sceneCanvas" width="720" height="500"></canvas>
+      </div>
+
+      <div>
+        <div class="card">
+          <div id="qMeta" class="muted" style="font-size:13px;margin-bottom:8px;">Class 1 · Problem 1/5 · Score: 0</div>
+          <div id="qText" style="font-size:20px;font-weight:500;line-height:1.45;">Loading question...</div>
+          <div id="qHint" style="color:var(--accent);font-size:14px;margin-top:12px;"></div>
+        </div>
+
+        <div class="ans-box" id="ansDisplay">[ _ ]</div>
+
+        <div class="keypad">
+          <button class="keycap" onclick="sendKey('1')">1</button>
+          <button class="keycap" onclick="sendKey('2')">2</button>
+          <button class="keycap" onclick="sendKey('3')">3</button>
+          <button class="keycap fn" onclick="sendKey('A')">A · Hint</button>
+          <button class="keycap" onclick="sendKey('4')">4</button>
+          <button class="keycap" onclick="sendKey('5')">5</button>
+          <button class="keycap" onclick="sendKey('6')">6</button>
+          <button class="keycap fn" onclick="sendKey('B')">B · Sound</button>
+          <button class="keycap" onclick="sendKey('7')">7</button>
+          <button class="keycap" onclick="sendKey('8')">8</button>
+          <button class="keycap" onclick="sendKey('9')">9</button>
+          <button class="keycap fn" onclick="sendKey('C')">C · Clear</button>
+          <button class="keycap fn" onclick="setScreen('HOME')">* · Home</button>
+          <button class="keycap" onclick="sendKey('0')">0</button>
+          <button class="keycap fn" onclick="sendKey('#')"># · Cheat</button>
+          <button class="keycap submit" onclick="sendKey('D')">D · Submit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section id="screen-FEEDBACK" class="hidden" style="max-width:720px;margin:40px auto;">
+      <div class="card" style="text-align:center;padding:32px;">
+        <h2 id="fbTitle" style="font-size:28px;font-weight:600;margin-bottom:16px;">Correct</h2>
+        <div style="background:var(--surface-inset);padding:20px;border-radius:10px;margin-bottom:24px;">
+          <p id="fbWhy" style="font-size:18px;"></p>
+        </div>
+        <button class="btn primary" onclick="sendKey('D')">Next question (D)</button>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="screen-RESULT" class="hidden" style="max-width:720px;margin:40px auto;">
+      <div class="card" style="text-align:center;padding:32px;">
+        <h2 style="font-size:24px;font-weight:600;">Session complete</h2>
+        <div id="finalScore" style="color:var(--accent);font-size:40px;font-weight:600;margin:16px 0;">0 pts</div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;">
+          <button class="btn primary" onclick="setScreen('CLASS_SELECT')">Next player</button>
+          <button class="btn" onclick="setScreen('HOME')">Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHONE HUB -->
+    <section id="screen-PHONE_HUB" class="hidden">
+      <div class="section-hdr">
+        <h2>Phone multiplayer arena</h2>
+        <button class="btn" onclick="setScreen('HOME')">Home</button>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="text-align:center;">
+          <img id="qrImg" src="" alt="QR Code" style="width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;margin-bottom:12px;">
+          <div id="arenaUrl" style="color:var(--accent);font-weight:500;margin-bottom:16px;"></div>
+          <div id="playerList" class="muted" style="text-align:left;font-size:14px;">Waiting for phones...</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <h3 style="font-size:17px;font-weight:600;">1. Coordinate Cannon</h3>
+            <p class="muted" style="margin:8px 0 16px;">Hit the Golden Chest (+40 pts) or freeze an opponent's shield for 5s.</p>
+            <button class="btn primary" onclick="launchArena('CANNON')">Launch Cannon</button>
+          </div>
+          <div class="card">
+            <h3 style="font-size:17px;font-weight:600;">2. Bomb Tug-of-War</h3>
+            <p class="muted" style="margin:8px 0 16px;">Team Cyan vs. Team Gold. Solve fast to pull the bomb rope 1m.</p>
+            <button class="btn primary" onclick="launchArena('TUGOFWAR')">Launch Tug-of-War</button>
+          </div>
+          <div class="card">
+            <h3 style="font-size:17px;font-weight:600;">3. Equation Jenga</h3>
+            <p class="muted" style="margin:8px 0 16px;">10s turns. Pull or stack blocks to hit a Multiple of 10 or Prime.</p>
+            <button class="btn primary" onclick="launchArena('JENGA')">Launch Jenga</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARENA PLAY -->
+    <section id="screen-ARENA_PLAY" class="hidden">
+      <div class="section-hdr">
+        <h2 id="arenaTitle">Arena live</h2>
+        <div style="display:flex;gap:12px;">
+          <button class="btn" onclick="setScreen('PHONE_HUB')">Phone hub</button>
+          <button class="btn" onclick="setScreen('HOME')">Home</button>
+        </div>
+      </div>
+      <div class="card">
+        <canvas id="arenaCanvas" width="1280" height="500"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/scenes.js"></script>
+  <script src="/static/js/display.js"></script>
+</body>
+</html>

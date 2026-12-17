@@ -1,0 +1,143 @@
+/* Hallmark v2.0.0 | theme: workbench-slate | genre: playful */
+/* Critique: Deep slate-graphite surfaces with warm amber accent, physical keycaps, and 60fps Canvas stage. */
+
+:root {
+  --bg: #0d121e;
+  --surface: #141b2d;
+  --surface-raised: #1a2338;
+  --surface-hover: #212c45;
+  --surface-inset: #0a0e18;
+  --border: rgba(241, 245, 249, 0.08);
+  --border-strong: rgba(241, 245, 249, 0.16);
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #64748b;
+  --accent: #f5c042;
+  --accent-hover: #f7ca5c;
+  --accent-border: #c99a2e;
+  --accent-ink: #0d121e;
+  --good: #22c55e;
+  --bad: #ef4444;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: 1.5;
+  min-height: 100vh;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, h4 {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+}
+
+.brand h1 { font-size: 20px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+.brand p { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+
+.status-bar { display: flex; gap: 20px; align-items: center; font-size: 13px; color: var(--text-secondary); }
+.nav-link { color: var(--text-secondary); text-decoration: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); transition: border-color 0.15s ease; }
+.nav-link:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+.container { max-width: 1360px; margin: 0 auto; padding: 24px 32px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.btn {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); }
+
+.keycap {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  padding: 12px 8px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.keycap:active { border-bottom-width: 1px; transform: translateY(2px); }
+.keycap.fn { color: var(--accent); }
+.keycap.submit { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-border); font-weight: 600; }
+
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.grid-classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.keypad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+
+.ans-box {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 3px;
+  margin: 16px 0;
+  font-family: var(--font-mono);
+}
+
+canvas#sceneCanvas, canvas#arenaCanvas {
+  width: 100%;
+  height: 500px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: block;
+}
+
+.section-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.section-hdr h2 { font-size: 24px; font-weight: 600; }
+.muted { color: var(--text-muted); }
+.hidden { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

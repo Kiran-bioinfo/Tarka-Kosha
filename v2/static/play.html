@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TARKAKOSHA Controller</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { margin: 0; background: #0d121e; color: #f1f5f9; display: flex; flex-direction: column; min-height: 100vh; padding: 12px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; background: #161e30; padding: 12px 16px; border-radius: 14px; border: 1px solid #344466; margin-bottom: 10px; }
+  .title { font-weight: 800; color: #f5c042; font-size: 16px; }
+  .badge { background: #0f1523; color: #38bdf8; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #38bdf8; }
+  .card { background: #161e30; border: 1px solid #344466; border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+  input[type=text] { width: 100%; padding: 14px; font-size: 18px; border-radius: 10px; border: 2px solid #38bdf8; background: #0f1523; color: #ffffff; margin: 10px 0; text-transform: uppercase; }
+  .btn-join { width: 100%; padding: 15px; font-size: 18px; font-weight: 800; border: none; border-radius: 12px; background: #22c55e; color: #052e16; cursor: pointer; }
+  .ans-disp { background: #0f1523; border: 2px solid #22c55e; border-radius: 12px; padding: 10px; text-align: center; font-size: 28px; font-weight: 800; color: #22c55e; letter-spacing: 2px; margin: 8px 0; }
+  .action-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .act-btn { flex: 1; padding: 12px 6px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+  .key { background: #1e293b; border: 1px solid #344466; color: #f1f5f9; font-size: 23px; font-weight: 700; padding: 14px 0; border-radius: 12px; text-align: center; user-select: none; }
+  .key:active { background: #38bdf8; color: #0d121e; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="title">TARKAKOSHA ARENA</div>
+    <div class="badge" id="scoreBadge">0 PTS</div>
+  </div>
+  <div id="joinView" class="card">
+    <div style="font-size:18px;font-weight:800;color:#38bdf8;">Join Phone Multiplayer Arena</div>
+    <input type="text" id="playerName" maxlength="10" placeholder="YOUR NAME (e.g. ROHAN)">
+    <button class="btn-join" onclick="joinGame()">JOIN ARENA</button>
+  </div>
+  <div id="playView" style="display:none; flex-direction:column; flex:1;">
+    <div class="card">
+      <div id="qText" style="font-size:17px;font-weight:700;">Connected! Watch the main screen.</div>
+      <div class="ans-disp" id="ansBox">[ _ ]</div>
+      <div id="cannonBtns" class="action-row" style="display:none;">
+        <button class="act-btn" style="background:#f5c042;color:#0d121e;" onclick="sendAct('CHEST')">FIRE CHEST</button>
+        <button class="act-btn" style="background:#38bdf8;color:#0d121e;" onclick="sendAct('SHIELD')">FREEZE SHIELD</button>
+      </div>
+      <div id="jengaBtns" class="action-row" style="display:none;">
+        <button class="act-btn" style="background:#22c55e;color:#052e16;" onclick="sendAct('STACK')">STACK (+)</button>
+        <button class="act-btn" style="background:#a855f7;color:#fff;" onclick="sendAct('PULL')">PULL (-)</button>
+      </div>
+      <div id="statusMsg" style="text-align:center;color:#f5c042;font-weight:700;min-height:20px;"></div>
+    </div>
+    <div class="pad">
+      <div class="key" onclick="tap('1')">1</div><div class="key" onclick="tap('2')">2</div><div class="key" onclick="tap('3')">3</div>
+      <div class="key" onclick="tap('4')">4</div><div class="key" onclick="tap('5')">5</div><div class="key" onclick="tap('6')">6</div>
+      <div class="key" onclick="tap('7')">7</div><div class="key" onclick="tap('8')">8</div><div class="key" onclick="tap('9')">9</div>
+      <div class="key" style="background:#3b1c26;color:#fca5a5;font-size:16px;" onclick="clr()">CLEAR</div>
+      <div class="key" onclick="tap('0')">0</div>
+      <div class="key" style="background:#14532d;color:#86efac;font-size:16px;" onclick="sendAct('TUG')">GO</div>
+    </div>
+  </div>
+<script>
+  let pid = localStorage.getItem('tk_pid') || ('P' + Math.floor(1000 + Math.random()*9000));
+  localStorage.setItem('tk_pid', pid);
+  let curAns = '';
+  async function joinGame() {
+    let name = document.getElementById('playerName').value.trim() || 'PLAYER';
+    await fetch('/api/join?pid=' + encodeURIComponent(pid) + '&name=' + encodeURIComponent(name));
+    document.getElementById('joinView').style.display = 'none';
+    document.getElementById('playView').style.display = 'flex';
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws.onmessage = (ev) => {
+      const st = JSON.parse(ev.data);
+      const m = st.arena.mode;
+      document.getElementById('cannonBtns').style.display = m === 'CANNON' ? 'flex' : 'none';
+      document.getElementById('jengaBtns').style.display = m === 'JENGA' ? 'flex' : 'none';
+      const me = st.arena.players.find(p => p.name === name.toUpperCase());
+      if (me) document.getElementById('scoreBadge').innerText = me.score + ' PTS';
+    };
+  }
+  function tap(d) { if (curAns.length < 6) { curAns += d; document.getElementById('ansBox').innerText = '[ ' + curAns + ' ]'; } }
+  function clr() { curAns = ''; document.getElementById('ansBox').innerText = '[ _ ]'; }
+  async function sendAct(act) {
+    if (!curAns) return;
+    const r = await fetch(`/api/action?pid=${encodeURIComponent(pid)}&act=${act}&val=${encodeURIComponent(curAns)}`);
+    const d = await r.json();
+    document.getElementById('statusMsg').innerText = d.msg || '';
+    if (d.clear) clr();
+  }
+</script>
+</body>
+</html>

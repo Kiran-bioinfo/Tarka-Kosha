@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarkakosha — Admin</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+    .field input, .field select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface-inset);
+      color: var(--text-primary); font-size: 14px;
+    }
+    .log-box {
+      background: var(--surface-inset); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; height: 150px; overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <h1>Tarkakosha Admin</h1>
+      <p>Hardware &amp; software live control</p>
+    </div>
+    <div class="status-bar">
+      <span id="admArdPill">Arduino offline</span>
+      <a href="/" target="_blank" class="nav-link">Open display</a>
+    </div>
+  </header>
+
+  <main class="container admin-grid">
+    <section class="card">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">Hardware controls (Arduino Uno)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        <button class="btn primary" onclick="reconnectArduino()">Reconnect USB</button>
+        <button class="btn" onclick="testBuzzer()">Test buzzer</button>
+        <button class="btn" onclick="sendCmd('HOME')">Force home</button>
+        <button class="btn" onclick="sendCmd('KEY:#')">Toggle cheat</button>
+      </div>
+
+      <div class="field">
+        <label>16×2 LCD line 1 (max 16 chars)</label>
+        <input id="lcd1" maxlength="16" value="TARKAKOSHA EXPO">
+      </div>
+      <div class="field">
+        <label>16×2 LCD line 2 (max 16 chars)</label>
+        <input id="lcd2" maxlength="16" value="MATH + IOT 2026">
+      </div>
+      <button class="btn" style="width:100%;margin-bottom:16px;" onclick="pushLCD()">Push to 16×2 LCD</button>
+
+      <label style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;">Serial log</label>
+      <div id="serialLog" class="log-box">Waiting for serial activity...</div>
+    </section>
+
+    <section class="card">
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:16px;">Software &amp; mode controls</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;">
+        <button class="btn" onclick="setScreen('HOME')">Display: Home</button>
+        <button class="btn" onclick="setScreen('CLASS_SELECT')">Display: Classes</button>
+        <button class="btn" onclick="setScreen('PHONE_HUB')">Display: Phone hub</button>
+        <button class="btn primary" onclick="launchSolo()">Start Class 7 solo</button>
+      </div>
+
+      <h4 style="font-size:14px;font-weight:600;margin-bottom:12px;">Add custom question</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Class (1–12)</label><input id="qCls" type="number" min="1" max="12" value="7"></div>
+        <div class="field">
+          <label>Scene</label>
+          <select id="qScene">
+            <option value="SHOP">SHOP</option><option value="TANK">TANK</option>
+            <option value="CRICKET">CRICKET</option><option value="TRAIN">TRAIN</option><option value="ROCKET">ROCKET</option>
+            <option value="CLOCK">CLOCK</option><option value="GEOMETRY">GEOMETRY</option>
+            <option value="NUMBERLINE">NUMBERLINE</option><option value="BALANCE">BALANCE</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Question text</label><input id="qText" placeholder="Shop: 12 mangoes + 8 mangoes?"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Answer (number)</label><input id="qAns" type="number" value="20"></div>
+        <div class="field"><label>Hint</label><input id="qHint" placeholder="Add 12 + 8"></div>
+      </div>
+      <div class="field"><label>Explanation</label><input id="qWhy" placeholder="12 + 8 = 20 mangoes."></div>
+      <button class="btn primary" style="width:100%;" onclick="addQuestion()">Save question</button>
+      <div id="admStatus" style="color:var(--accent);margin-top:12px;font-size:14px;min-height:20px;"></div>
+    </section>
+  </main>
+
+  <script>
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.onmessage = (ev) => {
+      const st = JSON.parse(ev.data);
+      const dot = document.getElementById('admDot');
+      const pill = document.getElementById('admArdPill');
+      dot.className = st.arduino.connected ? 'dot ok' : 'dot';
+      pill.innerText = st.arduino.connected ? `Arduino: ${st.arduino.port}` : 'Arduino offline';
+      document.getElementById('serialLog').innerHTML = (st.arduino.log || []).map(l => `<div>${l}</div>`).join('');
+    };
+
+    function notify(msg) { document.getElementById('admStatus').innerText = msg; }
+    async function reconnectArduino() {
+      const r = await fetch('/api/admin/arduino/reconnect', { method: 'POST' });
+      const d = await r.json();
+      notify(d.connected ? `Connected to ${d.port}` : 'No Arduino found');
+    }
+    async function sendCmd(cmd) {
+      await fetch(`/api/admin/arduino/cmd/${encodeURIComponent(cmd)}`, { method: 'POST' });
+      notify(`Sent: ${cmd}`);
+    }
+    async function testBuzzer() {
+      await fetch('/api/admin/lcd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ line1: 'BUZZER TEST', line2: 'HARDWARE OK' })
+      });
+      notify('Sent buzzer and LCD test');
+    }
+    async function pushLCD() {
+      await fetch('/api/admin/lcd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ line1: document.getElementById('lcd1').value, line2: document.getElementById('lcd2').value })
+      });
+      notify('Pushed message to 16x2 LCD');
+    }
+    function setScreen(name) { fetch(`/api/screen/${name}`, { method: 'POST' }); }
+    function launchSolo() { fetch('/api/solo/start/7', { method: 'POST' }); }
+    async function addQuestion() {
+      const payload = {
+        cls: parseInt(document.getElementById('qCls').value),
+        scene: document.getElementById('qScene').value,
+        answer: parseInt(document.getElementById('qAns').value),
+        text: document.getElementById('qText').value,
+        hint: document.getElementById('qHint').value,
+        why: document.getElementById('qWhy').value,
+      };
+      const r = await fetch('/api/admin/bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      notify(`Saved. Total custom questions: ${d.count}`);
+    }
+  </script>
+</body>
+</html>
