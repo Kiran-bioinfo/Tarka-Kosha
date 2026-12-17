@@ -46,7 +46,13 @@
     <section id="screen-CLASS_SELECT" class="hidden">
       <div class="section-hdr">
         <h2>Select class (1–12)</h2>
-        <button class="btn" onclick="setScreen('HOME')">Home</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="muted" style="font-size:13px;">Level:</span>
+          <button id="lvl-Easy" class="btn" onclick="setLevel('Easy')">Easy</button>
+          <button id="lvl-Medium" class="btn primary" onclick="setLevel('Medium')">Medium</button>
+          <button id="lvl-Hard" class="btn" onclick="setLevel('Hard')">Hard</button>
+          <button class="btn" onclick="setScreen('HOME')">Home</button>
+        </div>
       </div>
       <div id="classGrid" class="grid-classes"></div>
     </section>

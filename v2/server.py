@@ -130,8 +130,8 @@ async def get_qr():
 
 
 @app.post("/api/solo/start/{cls}")
-async def start_solo(cls: int):
-    engine.start_solo_session(cls)
+async def start_solo(cls: int, level: str = Query("Medium")):
+    engine.start_solo_session(cls, level)
     await ws_manager.broadcast(engine.get_snapshot())
     return {"ok": True}
 

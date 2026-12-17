@@ -4,6 +4,15 @@
 
 let currentState = null;
 let classTopics = {};
+let selectedLevel = 'Medium';
+
+function setLevel(lvl) {
+  selectedLevel = lvl;
+  ['Easy', 'Medium', 'Hard'].forEach(l => {
+    const b = document.getElementById(`lvl-${l}`);
+    if (b) b.className = l === lvl ? 'btn primary' : 'btn';
+  });
+}
 
 // Web Audio API Sound Engine (zero-latency, no external audio files)
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -42,7 +51,7 @@ function buildClassGrid() {
     btn.style.textAlign = 'left';
     btn.innerHTML = `<div style="color:var(--cyan);font-size:20px;">Class ${c}</div>
                      <div style="color:var(--text-muted);font-size:13px;margin-top:6px;">${classTopics[c] || ''}</div>`;
-    btn.onclick = () => fetch(`/api/solo/start/${c}`, { method: 'POST' });
+    btn.onclick = () => fetch(`/api/solo/start/${c}?level=${encodeURIComponent(selectedLevel)}`, { method: 'POST' });
     grid.appendChild(btn);
   }
 }
@@ -119,9 +128,18 @@ function renderState(st) {
   document.getElementById('ansDisplay').innerText = `ANSWER: [ ${s.user_input === '_' ? '_' : s.user_input + '_'} ]`;
 
   // Feedback
-  document.getElementById('fbTitle').innerText = s.feedback_ok ? `GREAT JOB! +${s.feedback_delta} PTS` : `ANSWER: ${s.feedback_correct}`;
-  document.getElementById('fbTitle').style.color = s.feedback_ok ? 'var(--green)' : 'var(--red)';
-  document.getElementById('fbWhy').innerText = `WHY: ${s.feedback_why}`;
+  const fbTitle = document.getElementById('fbTitle');
+  const fbCard = document.querySelector('#screen-FEEDBACK .card');
+  if (s.feedback_ok) {
+    fbTitle.innerText = `Correct (+${s.feedback_delta} pts)`;
+    fbTitle.style.color = 'var(--good)';
+    if (fbCard) fbCard.style.borderColor = 'var(--good)';
+  } else {
+    fbTitle.innerText = `Wrong — Correct answer: ${s.feedback_correct}`;
+    fbTitle.style.color = 'var(--bad)';
+    if (fbCard) fbCard.style.borderColor = 'var(--bad)';
+  }
+  document.getElementById('fbWhy').innerText = `Why: ${s.feedback_why}`;
 
   // Result
   document.getElementById('finalScore').innerText = `FINAL SCORE: ${s.score}`;

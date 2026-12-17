@@ -109,6 +109,7 @@ class GameEngine:
         self.sound_on = True
         self.cheat_active = False
         self.selected_class = 7
+        self.selected_level = "Medium"
         self.q_num_str = "1/5"
         self.q_per_session = 5
         self.score = 0
@@ -132,6 +133,7 @@ class GameEngine:
         self.standalone_hint = "Add 15 + 5."
         self.standalone_why = "15 + 5 = 20 mangoes."
         self.standalone_q_idx = 0
+        self.session_queue = []
 
         self.custom_bank = self.load_bank()
         self.leaderboard = self.load_leaderboard()
@@ -191,28 +193,45 @@ class GameEngine:
         with open(SCORES_FILE, "w", encoding="utf-8") as f:
             json.dump(self.leaderboard, f, indent=2)
 
-    def start_solo_session(self, cls):
+    def _load_bank_question(self, q):
+        self.scene_type = q.get("scene", "SHOP")
+        self.pa = int(q.get("pa", 5))
+        self.pb = int(q.get("pb", 5))
+        self.q_text = q.get("text", "")
+        self.standalone_ans = int(q.get("answer", 0))
+        self.standalone_hint = q.get("hint", "")
+        self.standalone_why = q.get("why", "")
+        self.q_num_str = f"{self.standalone_q_idx}/{self.q_per_session}"
+        self.user_input = "_"
+        self.hint_msg = ""
+        self.ui_screen = "GAMEPLAY"
+        if self.bridge.connected:
+            self.bridge.send(f"CUSTOMQ|{q['scene']}|{q['answer']}|{q['text']}|{q['hint']}|{q['why']}")
+
+    def start_solo_session(self, cls, level="Medium"):
         with self.lock:
             self.selected_class = cls
+            self.selected_level = level
             self.streak = 0
             self.score = 0
             self.standalone_q_idx = 1
-            matching = [q for q in self.custom_bank if q.get("class") == cls]
+            matching = [q for q in self.custom_bank if q.get("class") == cls and q.get("level", "Medium").lower() == level.lower()]
+            if not matching:
+                matching = [q for q in self.custom_bank if q.get("class") == cls]
             if matching:
-                q = random.choice(matching)
-                self.scene_type = q.get("scene", "SHOP")
-                self.pa = int(q.get("pa", 5))
-                self.pb = int(q.get("pb", 5))
-                self.q_text = q.get("text", "")
-                self.standalone_ans = int(q.get("answer", 0))
-                self.standalone_hint = q.get("hint", "")
-                self.standalone_why = q.get("why", "")
-                self.user_input = "_"
-                self.hint_msg = ""
-                self.ui_screen = "GAMEPLAY"
-                if self.bridge.connected:
-                    self.bridge.send(f"CUSTOMQ|{q['scene']}|{q['answer']}|{q['text']}|{q['hint']}|{q['why']}")
+                pool = list(matching)
+                random.shuffle(pool)
+                # Pad up to q_per_session from same class if needed, then cycle
+                extra = [q for q in self.custom_bank if q.get("class") == cls and q not in pool]
+                random.shuffle(extra)
+                pool.extend(extra)
+                while len(pool) < self.q_per_session:
+                    pool.extend(matching)
+                self.session_queue = pool[:self.q_per_session]
+                q = self.session_queue.pop(0)
+                self._load_bank_question(q)
             else:
+                self.session_queue = []
                 self._gen_offline_question(cls)
                 self.ui_screen = "GAMEPLAY"
             if self.bridge.connected:
@@ -260,8 +279,11 @@ class GameEngine:
                     self.ui_screen = "RESULT"
                 else:
                     self.standalone_q_idx += 1
-                    self._gen_offline_question(self.selected_class)
-                    self.ui_screen = "GAMEPLAY"
+                    if self.session_queue:
+                        self._load_bank_question(self.session_queue.pop(0))
+                    else:
+                        self._gen_offline_question(self.selected_class)
+                        self.ui_screen = "GAMEPLAY"
 
     def parse_arduino_line(self, line):
         with self.lock:
