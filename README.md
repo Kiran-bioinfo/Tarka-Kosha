@@ -9,12 +9,12 @@ TARKAKOSHA is an interactive Math + IoT learning and exhibition platform that co
 ## Features
 
 - **Solo Mode (Class 1–12 · Easy / Medium / Hard):**
-  - Curriculum-mapped math problems from Class 1 to Class 12 with **Easy**, **Medium**, and **Hard** difficulty selection.
-  - 9 live 60fps 2D Canvas animations: **Shop**, **Tank**, **Cricket**, **Train**, **Rocket**, **Clock**, **Geometry**, **Number Line**, and **Balance**.
+  - **216 curated scenario-based math problems** (6 distinct questions per Class 1–12 and **Easy / Medium / Hard** level) with strict difficulty isolation and anti-repeat session rotation.
+  - **45 bespoke 60fps 2D Canvas animations** matched to each question (e.g., `STALL`, `BUS`, `CRICKET`, `SUBMARINE`, `KITE`, `DRUM`, `ROCKET`, `ICECUBE`, `COINS`, `BALLOONS`, `ELEVATOR`, `THERMO`, `CIRCLE`, `GRAPH`, and more) with animated 2D characters.
   - Works with the physical Arduino 4×4 keypad + 16×2 LCD, or standalone on a laptop.
 - **Admin Control Panel (`/admin`):**
   - **Hardware:** Rescan/reconnect Arduino USB, test buzzer, push custom 16×2 LCD messages, and view live serial logs.
-  - **Software:** Switch display modes remotely and add custom questions to `tarkakosha_bank.json`.
+  - **Software:** Switch display modes remotely and add custom questions with **Class**, **Level**, and **45 Scene** options to `tarkakosha_bank.json`.
 - **Phone Multiplayer Arena (`/play` via QR Code):**
   - Up to 8 phones can join over local Wi-Fi.
   - 3 live multiplayer games: **Coordinate Cannon**, **Bomb Tug-of-War**, and **Equation Jenga**.

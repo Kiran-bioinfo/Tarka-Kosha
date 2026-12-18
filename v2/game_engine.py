@@ -134,6 +134,7 @@ class GameEngine:
         self.standalone_why = "15 + 5 = 20 mangoes."
         self.standalone_q_idx = 0
         self.session_queue = []
+        self.recent_texts = []
 
         self.custom_bank = self.load_bank()
         self.leaderboard = self.load_leaderboard()
@@ -193,7 +194,14 @@ class GameEngine:
         with open(SCORES_FILE, "w", encoding="utf-8") as f:
             json.dump(self.leaderboard, f, indent=2)
 
-    def _load_bank_question(self, q):
+    def _send_customq_to_arduino(self, q):
+        if self.bridge.connected:
+            text = str(q.get("text", "")).replace("|", "/")[:90]
+            hint = str(q.get("hint", "")).replace("|", "/")[:50]
+            why = str(q.get("why", "")).replace("|", "/")[:60]
+            self.bridge.send(f"CUSTOMQ|{q['scene']}|{q['answer']}|{text}|{hint}|{why}")
+
+    def _load_bank_question(self, q, push_arduino=True):
         self.scene_type = q.get("scene", "SHOP")
         self.pa = int(q.get("pa", 5))
         self.pb = int(q.get("pb", 5))
@@ -205,37 +213,83 @@ class GameEngine:
         self.user_input = "_"
         self.hint_msg = ""
         self.ui_screen = "GAMEPLAY"
-        if self.bridge.connected:
-            self.bridge.send(f"CUSTOMQ|{q['scene']}|{q['answer']}|{q['text']}|{q['hint']}|{q['why']}")
+        if push_arduino:
+            self._send_customq_to_arduino(q)
 
     def start_solo_session(self, cls, level="Medium"):
         with self.lock:
+            # Reload bank from disk if updated externally
+            self.custom_bank = self.load_bank()
             self.selected_class = cls
             self.selected_level = level
             self.streak = 0
             self.score = 0
             self.standalone_q_idx = 1
-            matching = [q for q in self.custom_bank if q.get("class") == cls and q.get("level", "Medium").lower() == level.lower()]
-            if not matching:
-                matching = [q for q in self.custom_bank if q.get("class") == cls]
+
+            lvl_norm = level.strip().lower()
+            # Strict class + level match first
+            matching = [
+                q for q in self.custom_bank
+                if q.get("class") == cls and q.get("level", "Medium").strip().lower() == lvl_norm
+            ]
+            # Fallback ONLY within the exact same difficulty level (never mix Easy and Hard)
+            if len(matching) < self.q_per_session:
+                same_lvl_nearby = [
+                    q for q in self.custom_bank
+                    if q.get("class") != cls and q.get("level", "Medium").strip().lower() == lvl_norm
+                ]
+                same_lvl_nearby.sort(key=lambda q: (abs(q.get("class", cls) - cls), random.random()))
+                matching = list(matching) + same_lvl_nearby
+
             if matching:
-                pool = list(matching)
-                random.shuffle(pool)
-                # Pad up to q_per_session from same class if needed, then cycle
-                extra = [q for q in self.custom_bank if q.get("class") == cls and q not in pool]
-                random.shuffle(extra)
-                pool.extend(extra)
-                while len(pool) < self.q_per_session:
-                    pool.extend(matching)
+                # Prioritize questions not recently shown, while shuffling within fresh/seen tiers
+                fresh = [q for q in matching if q["text"] not in self.recent_texts]
+                seen_before = [q for q in matching if q["text"] in self.recent_texts]
+                random.shuffle(fresh)
+                random.shuffle(seen_before)
+                candidates = fresh + seen_before
+
+                # Pass 1: Pick unique questions with distinct 2D scenes so same scenario never repeats in one session
+                used_texts = set()
+                used_scenes = set()
+                pool = []
+                for q in candidates:
+                    if len(pool) >= self.q_per_session:
+                        break
+                    if q["text"] not in used_texts and q.get("scene") not in used_scenes:
+                        used_texts.add(q["text"])
+                        used_scenes.add(q.get("scene"))
+                        pool.append(q)
+
+                # Pass 2: If still under q_per_session, allow scene reuse only with unique question text of same level
+                for q in candidates:
+                    if len(pool) >= self.q_per_session:
+                        break
+                    if q["text"] not in used_texts:
+                        used_texts.add(q["text"])
+                        pool.append(q)
+
                 self.session_queue = pool[:self.q_per_session]
+                for q in self.session_queue:
+                    if q["text"] in self.recent_texts:
+                        self.recent_texts.remove(q["text"])
+                    self.recent_texts.append(q["text"])
+                if len(self.recent_texts) > 30:
+                    self.recent_texts = self.recent_texts[-30:]
+
                 q = self.session_queue.pop(0)
-                self._load_bank_question(q)
+                self._load_bank_question(q, push_arduino=True)
+                if self.bridge.connected:
+                    self.bridge.send(f"CLASS:{cls}")
+                    if self.session_queue:
+                        # Queue Q2 immediately for Arduino's next startNextQuestion()
+                        self._send_customq_to_arduino(self.session_queue[0])
             else:
                 self.session_queue = []
                 self._gen_offline_question(cls)
                 self.ui_screen = "GAMEPLAY"
-            if self.bridge.connected:
-                self.bridge.send(f"CLASS:{cls}")
+                if self.bridge.connected:
+                    self.bridge.send(f"CLASS:{cls}")
 
     def _gen_offline_question(self, cls):
         a = random.randint(3, 12) * cls
@@ -307,17 +361,30 @@ class GameEngine:
                         self.ui_screen = "RESULT"
             elif line.startswith("SCENE:"):
                 parts = dict(item.split(":", 1) for item in line.split("|") if ":" in item)
-                self.scene_type = parts.get("SCENE", "SHOP")
-                self.pa = int(parts.get("PA", 5))
-                self.pb = int(parts.get("PB", 5))
                 self.selected_class = int(parts.get("CLS", self.selected_class))
                 self.q_num_str = parts.get("QNUM", "1/5")
                 self.q_dur = max(1, int(parts.get("DUR", 30)))
                 self.rem_sec = self.q_dur
-                self.q_text = parts.get("TEXT", "")
-                self.hint_msg = ""
-                self.user_input = "_"
-                self.ui_screen = "GAMEPLAY"
+                # Advance Python bank queue when Arduino moves to Q2..Q5
+                if self.q_num_str != "1/5" and self.session_queue:
+                    q_cur = self.session_queue.pop(0)
+                    self.standalone_q_idx += 1
+                    self._load_bank_question(q_cur, push_arduino=False)
+                    if self.session_queue:
+                        self._send_customq_to_arduino(self.session_queue[0])
+                elif self.q_num_str == "1/5" and self.q_text:
+                    # Keep full pa, pb, and q_text from the curated Python question loaded for Q1
+                    self.hint_msg = ""
+                    self.user_input = "_"
+                    self.ui_screen = "GAMEPLAY"
+                else:
+                    self.scene_type = parts.get("SCENE", "SHOP")
+                    self.pa = int(parts.get("PA", 5))
+                    self.pb = int(parts.get("PB", 5))
+                    self.q_text = parts.get("TEXT", "")
+                    self.hint_msg = ""
+                    self.user_input = "_"
+                    self.ui_screen = "GAMEPLAY"
             elif line.startswith("INPUT:"):
                 self.user_input = line.split(":", 1)[1]
             elif line.startswith("TICK:"):
@@ -486,6 +553,7 @@ class GameEngine:
                 },
                 "solo": {
                     "cls": self.selected_class,
+                    "level": self.selected_level,
                     "q_num": self.q_num_str,
                     "score": self.score,
                     "scene": self.scene_type,

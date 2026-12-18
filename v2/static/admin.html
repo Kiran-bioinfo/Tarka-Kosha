@@ -67,15 +67,64 @@
       </div>
 
       <h4 style="font-size:14px;font-weight:600;margin-bottom:12px;">Add custom question</h4>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
         <div class="field"><label>Class (1–12)</label><input id="qCls" type="number" min="1" max="12" value="7"></div>
+        <div class="field">
+          <label>Level</label>
+          <select id="qLevel">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
         <div class="field">
           <label>Scene</label>
           <select id="qScene">
-            <option value="SHOP">SHOP</option><option value="TANK">TANK</option>
-            <option value="CRICKET">CRICKET</option><option value="TRAIN">TRAIN</option><option value="ROCKET">ROCKET</option>
-            <option value="CLOCK">CLOCK</option><option value="GEOMETRY">GEOMETRY</option>
-            <option value="NUMBERLINE">NUMBERLINE</option><option value="BALANCE">BALANCE</option>
+            <option value="STALL">STALL (Apples &amp; Bananas)</option>
+            <option value="BUS">BUS (School Bus)</option>
+            <option value="BASKET">BASKET (Fruit Basket)</option>
+            <option value="RABBIT">RABBIT (Number Line)</option>
+            <option value="COINS">COINS (Rupee Coins)</option>
+            <option value="BALLOONS">BALLOONS (Party Balloons)</option>
+            <option value="BOOKS">BOOKS (Bookshelf)</option>
+            <option value="BIRDS">BIRDS (Birds on Branch)</option>
+            <option value="CRICKET">CRICKET (Pitch &amp; Batsman)</option>
+            <option value="MARKET">MARKET (Mango &amp; Melon)</option>
+            <option value="WEIGHTS">WEIGHTS (Balance Scale)</option>
+            <option value="FENCE">FENCE (Square Garden)</option>
+            <option value="BUCKET">BUCKET (Water Buckets)</option>
+            <option value="BAKERY">BAKERY (Cake &amp; Pastries)</option>
+            <option value="TANK">TANK (Water Tank)</option>
+            <option value="LAWN">LAWN (Rectangular Lawn)</option>
+            <option value="BUSFLEET">BUSFLEET (School Buses)</option>
+            <option value="PLANT">PLANT (Growing Plant)</option>
+            <option value="TRAIN">TRAIN (Locomotive)</option>
+            <option value="CUBE">CUBE (Wooden Cube)</option>
+            <option value="TANK3D">TANK3D (3D Water Tank)</option>
+            <option value="SUBMARINE">SUBMARINE (Underwater)</option>
+            <option value="CLOCK">CLOCK (Clock Angle)</option>
+            <option value="PARKPATH">PARKPATH (Park Walking Path)</option>
+            <option value="ELEVATOR">ELEVATOR (Building Lift)</option>
+            <option value="THERMO">THERMO (Thermometer)</option>
+            <option value="WATCH">WATCH (Wristwatch)</option>
+            <option value="KITE">KITE (Kite &amp; String)</option>
+            <option value="SHIRT">SHIRT (Sale Shirt)</option>
+            <option value="DRUM">DRUM (Cylindrical Tank)</option>
+            <option value="RHOMBUS">RHOMBUS (Rhombus Tile)</option>
+            <option value="BRIDGE">BRIDGE (Train &amp; Bridge)</option>
+            <option value="TRIPARK">TRIPARK (Triangular Park)</option>
+            <option value="ROCKET">ROCKET (Rocket Flight)</option>
+            <option value="RATIOTRI">RATIOTRI (3:4:5 Triangle)</option>
+            <option value="CIRCLE">CIRCLE (Circle Geometry)</option>
+            <option value="CONE">CONE (3D Cone)</option>
+            <option value="TOWER">TOWER (Tower Elevation)</option>
+            <option value="SECTOR">SECTOR (Clock Sector)</option>
+            <option value="HANDSHAKE">HANDSHAKE (10 People Circle)</option>
+            <option value="SPORTS">SPORTS (3-Set Venn Survey)</option>
+            <option value="DICE">DICE (Probability Dice)</option>
+            <option value="GRAPH">GRAPH (Function Curve)</option>
+            <option value="OPTFENCE">OPTFENCE (Max Area Fence)</option>
+            <option value="ICECUBE">ICECUBE (Melting Ice Cube)</option>
           </select>
         </div>
       </div>
@@ -97,7 +146,7 @@
       const st = JSON.parse(ev.data);
       const dot = document.getElementById('admDot');
       const pill = document.getElementById('admArdPill');
-      dot.className = st.arduino.connected ? 'dot ok' : 'dot';
+      if (dot) dot.className = st.arduino.connected ? 'dot ok' : 'dot';
       pill.innerText = st.arduino.connected ? `Arduino: ${st.arduino.port}` : 'Arduino offline';
       document.getElementById('serialLog').innerHTML = (st.arduino.log || []).map(l => `<div>${l}</div>`).join('');
     };
@@ -133,6 +182,7 @@
     async function addQuestion() {
       const payload = {
         cls: parseInt(document.getElementById('qCls').value),
+        level: document.getElementById('qLevel').value,
         scene: document.getElementById('qScene').value,
         answer: parseInt(document.getElementById('qAns').value),
         text: document.getElementById('qText').value,

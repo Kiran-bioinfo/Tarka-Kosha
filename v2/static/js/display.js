@@ -122,7 +122,7 @@ function renderState(st) {
   const s = st.solo;
   document.getElementById('sceneTitle').innerText = `LIVE VISUAL SCENARIO: ${s.scene}`;
   document.getElementById('sceneParams').innerText = `A = ${s.pa} | B = ${s.pb}`;
-  document.getElementById('qMeta').innerText = `CLASS ${s.cls} • PROBLEM ${s.q_num} • SCORE: ${s.score}`;
+  document.getElementById('qMeta').innerText = `CLASS ${s.cls} (${(s.level || selectedLevel).toUpperCase()}) • PROBLEM ${s.q_num} • SCORE: ${s.score}`;
   document.getElementById('qText').innerText = s.q_text;
   document.getElementById('qHint').innerText = s.hint ? `HINT: ${s.hint}` : '';
   document.getElementById('ansDisplay').innerText = `ANSWER: [ ${s.user_input === '_' ? '_' : s.user_input + '_'} ]`;

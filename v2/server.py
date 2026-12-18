@@ -9,7 +9,7 @@ import base64
 import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -80,6 +80,11 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 # --- Page Routes ---
+@app.get("/favicon.ico")
+async def favicon():
+    return Response(status_code=204)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def serve_display():
     return FileResponse(os.path.join(STATIC_DIR, "index.html"))
@@ -181,6 +186,7 @@ class LcdMsg(BaseModel):
 
 class QuestionItem(BaseModel):
     cls: int
+    level: str = "Medium"
     scene: str
     pa: int = 10
     pb: int = 5
@@ -219,7 +225,7 @@ async def admin_get_bank():
 @app.post("/api/admin/bank")
 async def admin_add_question(q: QuestionItem):
     engine.custom_bank.append({
-        "class": q.cls, "scene": q.scene, "pa": q.pa, "pb": q.pb,
+        "class": q.cls, "level": q.level, "scene": q.scene, "pa": q.pa, "pb": q.pb,
         "answer": q.answer, "text": q.text, "hint": q.hint, "why": q.why,
     })
     engine.save_bank()
